@@ -1,0 +1,20 @@
+{
+  "name": "ssq-redmark",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "使用 Babylon.js 渲染双色球全部 17,721,088 种组合的点云可视化",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "verify-data": "node scripts/verify-data.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
+}
