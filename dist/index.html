@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>双色球 · 全组合星图</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='16' r='9' fill='%23ff9a2e'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23ff3b3b'/%3E%3C/svg%3E" />
+    <script>
+      // 首帧前恢复主题/色觉偏好，避免闪烁
+      try {
+        if (localStorage.getItem("ssq.theme") === "light") document.documentElement.classList.add("theme-light");
+        if (localStorage.getItem("ssq.cvd") === "1") document.documentElement.classList.add("cvd");
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/assets/index-BBMnyQJd.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B8YYm5Is.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="双色球全部组合的三维点云"></canvas>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-row">
+            <h1>双色球 · 全组合星图</h1>
+            <div class="prefs" role="group" aria-label="显示偏好">
+              <button class="pref-btn" id="themeBtn" type="button" title="切换深色 / 亮色主题">亮色主题</button>
+              <button class="pref-btn" id="cvdBtn" type="button" title="色觉友好：已开奖改用蓝色并保留光晕差异">色觉友好</button>
+              <button class="pref-btn" id="perfBtn" type="button" title="流畅模式：降低渲染分辨率与点密度，适合低端核显 / 移动端">流畅模式</button>
+            </div>
+          </div>
+          <p class="sub">17,721,088 种红蓝组合，每一粒是一个可能；被开奖点亮的，只有红色</p>
+        </div>
+        <div class="stats" id="stats"></div>
+      </header>
+
+      <aside class="legend" id="legend">
+        <div class="legend-row">
+          <span class="dot orange"></span>
+          <span class="legend-label">未开奖组合</span>
+          <b id="legendUndrawn">—</b>
+        </div>
+        <div class="legend-row">
+          <span class="dot red"></span>
+          <span class="legend-label">已开奖组合</span>
+          <b id="legendDrawn">—</b>
+        </div>
+        <div class="legend-row" id="legendHitRow" hidden>
+          <span class="dot hit"></span>
+          <span class="legend-label">筛选命中</span>
+          <b id="legendHit">—</b>
+        </div>
+        <div class="legend-note">
+          <p><i>17,721,088 点</i> = C(33,6) × 16 种组合，均匀铺满整个球面</p>
+          <p><i>每点一号</i>：按组合序号沿球面螺旋排列（Fibonacci 球面）</p>
+          <p class="legend-mark">红点带光晕并放大；多次开出更大更亮；最新一期带光环</p>
+          <p class="legend-mark" id="legendCvdNote" hidden>色觉友好：已开奖改用蓝色（仍带光晕 / 放大差异）</p>
+        </div>
+      </aside>
+
+      <aside class="drawer" id="drawer">
+        <div class="drawer-head">
+          <div>
+            <h2>开奖记录</h2>
+            <p class="drawer-sub" id="dataMeta">数据加载中…</p>
+          </div>
+          <div class="head-actions">
+            <button class="pill-btn" id="latestBtn" type="button" title="定位最新一期（白色光环）">最新一期</button>
+            <button class="pill-btn" id="randomBtn" type="button">随机一期</button>
+          </div>
+        </div>
+
+        <p class="combo-caption">组合定位 · 6 红 + 1 蓝，每框一号（输满两位自动跳格，单位数按空格跳格或补 0）</p>
+        <div class="combo-query">
+          <div class="combo-fields" role="group" aria-label="输入 6 个红球和 1 个蓝球，每框一个号码">
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 1" title="红球 1（1–33）" />
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 2" title="红球 2（1–33）" />
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 3" title="红球 3（1–33）" />
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 4" title="红球 4（1–33）" />
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 5" title="红球 5（1–33）" />
+            <input class="combo-digit is-red"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="红球 6" title="红球 6（1–33）" />
+            <span class="combo-plus" aria-hidden="true">+</span>
+            <input class="combo-digit is-blue"  inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false" aria-label="蓝球" title="蓝球（1–16）" />
+          </div>
+          <button class="pill-btn primary" id="comboBtn" type="button">定位</button>
+        </div>
+        <p class="combo-hint" id="comboHint" hidden></p>
+
+        <div class="filter-head">
+          <button class="pill-btn" id="filterBtn" type="button" aria-expanded="false">特征筛选 ▾</button>
+          <span class="filter-summary" id="filterSummary"></span>
+        </div>
+        <div class="filter-box" id="filterBox" hidden>
+          <div class="fb-row">
+            <label for="sumMin">红球和值</label>
+            <input id="sumMin" type="number" min="21" max="183" step="1" value="21" aria-label="红球和值下限" />
+            <span class="fb-dash">–</span>
+            <input id="sumMax" type="number" min="21" max="183" step="1" value="183" aria-label="红球和值上限" />
+          </div>
+          <div class="fb-row">
+            <label for="consecSel">连号</label>
+            <select id="consecSel">
+              <option value="0">不限</option>
+              <option value="1">无连号</option>
+              <option value="2">含连号（≥ 2 连）</option>
+              <option value="3">含三连及以上</option>
+            </select>
+          </div>
+          <div class="fb-row">
+            <label for="tailSel">同尾号</label>
+            <select id="tailSel">
+              <option value="0">不限</option>
+              <option value="1">无同尾</option>
+              <option value="2">含同尾号（≥ 2 个）</option>
+              <option value="3">含三同尾及以上</option>
+            </select>
+          </div>
+          <div class="fb-actions">
+            <button class="pill-btn primary" id="filterApply" type="button">高亮子集</button>
+            <button class="pill-btn" id="filterClear" type="button">清除</button>
+          </div>
+          <p class="fb-count" id="filterCount"></p>
+        </div>
+
+        <div class="years" id="years"></div>
+        <div class="draw-list" id="drawList"></div>
+      </aside>
+      <button class="drawer-fab" id="drawerFab" type="button">开奖记录</button>
+
+      <div class="focus-tag" id="focusTag" hidden><span id="focusTagText"></span></div>
+
+      <div class="pick-pop" id="pickPop" hidden role="status" aria-live="polite">
+        <div class="pick-title" id="pickTitle"></div>
+        <div class="pick-sub" id="pickSub"></div>
+        <div class="balls small" id="pickBalls"></div>
+      </div>
+
+      <section class="focus-card" id="focusCard" hidden>
+        <div class="fc-head">
+          <div class="fc-title">
+            <span class="fc-code" id="fcCode"></span>
+            <span class="fc-date" id="fcDate"></span>
+          </div>
+          <div class="fc-actions">
+            <button class="pill-btn" id="fcPrev" type="button" title="上一期">上一期</button>
+            <button class="pill-btn" id="fcNext" type="button" title="下一期">下一期</button>
+            <button class="pill-btn primary" id="fcReset" type="button">返回全景</button>
+          </div>
+        </div>
+        <div class="balls" id="fcBalls"></div>
+        <div class="fc-meta">
+          <span>组合编号 <b id="fcIndex"></b> / 17,721,088</span>
+          <span>蓝球 <b id="fcLayer"></b></span>
+          <span>红球 colex 排名 <b id="fcRank"></b></span>
+          <span id="fcTimesWrap" hidden>开出次数 <b id="fcTimes"></b></span>
+        </div>
+      </section>
+
+      <footer class="hint-bar">拖拽旋转 · 滚轮缩放 · 右键平移 · 点击点云查看组合 · 点击记录或输入号码定位</footer>
+
+      <div class="loader" id="loader">
+        <div class="loader-box">
+          <div class="loader-title">正在铺设 17,721,088 种组合</div>
+          <div class="loader-bar"><i id="loaderBar"></i></div>
+          <div class="loader-num" id="loaderNum">0 / 17,721,088</div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
